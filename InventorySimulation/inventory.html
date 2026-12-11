@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>(M, N) Inventory System | Inventory Simulation</title>
+  <meta name="description" content="Interactive simulation of the (M, N) periodic review inventory system of Chapter 4: lecture example, step-by-step mode, practice mode and experiment lab.">
+  <link rel="stylesheet" href="./css/styles.css?v=1">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js" integrity="sha384-zYPBGXwO4633CABX/5Spf6emCKUJCfoOkhOMYyxMsatqQZPnDblmmOewfjsIVWCM" crossorigin="anonymous" defer></script>
+  <script type="module" src="./js/ui/inventory-ui.js?v=1"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the main content</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="./index.html">Inventory Simulation</a>
+      <nav aria-label="Main">
+        <a href="./inventory.html" aria-current="page">(M, N) inventory system</a>
+        <a href="./newspaper.html">Newspaper seller</a>
+        <a href="./tests.html">Tests</a>
+      </nav>
+      <div class="header-tools">
+        <button type="button" id="presentation-toggle" aria-pressed="false">Presentation mode</button>
+        <button type="button" id="theme-toggle">Dark theme</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <h1>Model A: the (M, N) periodic review inventory system</h1>
+    <p class="lead">The inventory is reviewed every N days and an order is placed to bring it back up to the maximum level M. Daily demand and the lead time are random, so they are read from random digits with the random-digit assignment tables below.</p>
+
+    <details class="panel collapse secondary" open>
+      <summary>Concepts from the lecture</summary>
+      <ul class="tight">
+        <li><strong>M</strong> is the standard (maximum) inventory level.</li>
+        <li><strong>N</strong> is the periodic review length in days; the simulation runs in <strong>cycles</strong> of N days.</li>
+        <li><strong>Q<sub>i</sub></strong> is the quantity of order <em>i</em>, chosen to fill the inventory up to M.</li>
+        <li>The <strong>lead time</strong> is the length of time between the placement and the receipt of an order.</li>
+        <li>Demand is not known with certainty, so the order quantities are probabilistic.</li>
+        <li>A buffer stock helps to avoid shortages, but carrying inventory has costs: funds to buy the items, renting storage space and hiring guards.</li>
+        <li>More frequent reviews reduce the stock that is needed, but they have their own costs: ordering cost, delivery, and the expiry of some items.</li>
+        <li>The events of an (M, N) system are the demand for items, the review of the inventory, and the receipt of an order.</li>
+        <li>Objective: estimate by simulation the <strong>average ending units in inventory</strong> and the <strong>number of days when a shortage condition occurs</strong>, which helps to choose a good pair (M, N).</li>
+      </ul>
+      <p class="formula-box">Q = M − Ending Inventory + Shortage Quantity &nbsp;&nbsp;(at the end of each cycle)<br>Average ending inventory = (sum of Ending Inventory) ÷ (number of days)</p>
+    </details>
+
+    <details class="panel dist" id="dist-details">
+      <summary>Input distributions: probabilities, cumulative probabilities and random-digit assignments</summary>
+      <p class="muted small">Edit a probability and the cumulative probabilities and random-digit intervals are recalculated automatically. The probabilities of each table must be non-negative and sum to 1.00. A two-digit random number runs from 01 to 100, where 00 represents 100; a single-digit random number runs from 1 to 10, where 0 represents 10.</p>
+      <div class="dist-grid">
+        <section id="dist-demand"></section>
+        <section id="dist-lead"></section>
+      </div>
+    </details>
+
+    <div class="tabs" role="tablist" aria-label="Page section" id="page-tabs">
+      <button type="button" role="tab" id="tab-sim" data-tab="sim" aria-controls="panel-sim" aria-selected="true">Simulation table</button>
+      <button type="button" role="tab" id="tab-lab" data-tab="lab" aria-controls="panel-lab" aria-selected="false" tabindex="-1">Experiment Lab</button>
+    </div>
+
+    <!-- Simulation ------------------------------------------------------------>
+    <section id="panel-sim" role="tabpanel" aria-labelledby="tab-sim">
+      <div class="panel">
+        <h2>Parameters</h2>
+        <div class="controls">
+          <fieldset>
+            <legend>Mode</legend>
+            <div class="radio-row">
+              <label><input type="radio" name="mode" value="textbook" checked> Textbook Example</label>
+              <label><input type="radio" name="mode" value="random"> Random (seeded)</label>
+              <label><input type="radio" name="mode" value="manual"> Manual Digits</label>
+            </div>
+          </fieldset>
+          <div class="control-group">
+            <button type="button" id="preset-lecture">Lecture example (5 cycles)</button>
+            <button type="button" id="preset-ten">Assignment: 10 cycles</button>
+          </div>
+        </div>
+        <p class="note" id="mode-note"></p>
+        <div class="controls">
+          <div class="field"><label for="p-M">M (maximum level)</label><input type="number" id="p-M" min="1" step="1" value="11"></div>
+          <div class="field"><label for="p-N">N (review period, days)</label><input type="number" id="p-N" min="1" step="1" value="5"></div>
+          <div class="field"><label for="p-cycles">Number of cycles (1 to 1000)</label><input type="number" id="p-cycles" min="1" max="1000" step="1" value="5"></div>
+          <div class="field"><label for="p-init">Initial inventory</label><input type="number" id="p-init" min="0" step="1" value="3"></div>
+          <div class="field"><label for="p-oq">Initial order quantity</label><input type="number" id="p-oq" min="0" step="1" value="8"></div>
+          <div class="field"><label for="p-od">Initial order arrives in (days)</label><input type="number" id="p-od" min="0" step="1" value="2"></div>
+          <div class="field" id="seed-field"><label for="p-seed">Seed</label><input type="text" class="seed" id="p-seed" inputmode="numeric" autocomplete="off"></div>
+        </div>
+        <p class="muted small" id="init-note"></p>
+        <div id="manual-box" class="controls" hidden>
+          <div class="field wide"><label for="m-demand">Random digits for demand (two digits each; 00 = 100), one per day</label><textarea id="m-demand" rows="3" spellcheck="false"></textarea></div>
+          <div class="field wide"><label for="m-lead">Random digits for lead time (one digit each; 0 = 10), one per review</label><textarea id="m-lead" rows="3" spellcheck="false"></textarea></div>
+        </div>
+        <div class="button-row">
+          <button type="button" class="primary" id="run">Run simulation</button>
+          <button type="button" id="new-seed">New seed and run</button>
+          <label class="check"><input type="checkbox" id="practice-toggle"> Practice Mode (fill in the table yourself)</label>
+        </div>
+        <p class="error" id="param-error" role="alert"></p>
+        <p class="status-line" id="run-status" role="status"></p>
+      </div>
+
+      <div class="panel" id="step-panel">
+        <h2>Step by step</h2>
+        <div class="controls">
+          <div class="control-group">
+            <button type="button" class="primary" id="btn-step">Step (one day)</button>
+            <button type="button" id="btn-play">Play</button>
+            <button type="button" id="btn-reset">Reset</button>
+            <button type="button" id="btn-end">Run to end</button>
+          </div>
+          <div class="speed">
+            <label for="speed">Speed: <output id="speed-out" for="speed">5</output></label>
+            <input type="range" id="speed" min="1" max="10" step="1" value="5">
+          </div>
+        </div>
+        <div class="gauge-wrap" style="margin-top: 12px">
+          <div class="gauge" id="gauge" aria-hidden="true"></div>
+          <div>
+            <p class="explain" id="explain" aria-live="polite" aria-atomic="true"></p>
+            <p class="muted small" id="gauge-text"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Simulation table</h2>
+        <p class="legend-line" id="origin-legend"></p>
+        <div id="practice-bar" hidden>
+          <p class="note">Practice Mode: fill in Beginning Inventory, Demand, Ending Inventory, Shortage Quantity and Order Quantity (on review days), then select <strong>Check</strong>. Correct cells turn green; incorrect cells turn red and a hint is listed below the table.</p>
+        </div>
+        <div class="table-scroll tall"><table class="sim" id="sim-table"></table></div>
+        <div class="button-row no-print">
+          <span id="practice-actions" hidden>
+            <button type="button" class="primary" id="btn-check">Check</button>
+            <button type="button" id="btn-clear">Clear my answers</button>
+            <button type="button" id="btn-reveal">Reveal answers</button>
+          </span>
+          <button type="button" id="btn-csv">Download table as CSV</button>
+          <button type="button" id="btn-copy">Copy table</button>
+        </div>
+        <p class="status-line" id="table-status" role="status"></p>
+        <div id="practice-feedback" aria-live="polite"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Performance measures (complete run)</h2>
+        <div id="results"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Time versus amount in inventory</h2>
+        <p class="muted small secondary">The line shows the units on hand during each day (beginning inventory at the start of the day, ending inventory at its end). Shortages (backordered units) are drawn below zero. Dashed vertical lines mark the review days; solid vertical lines mark the days when an order is received.</p>
+        <figure>
+          <figcaption class="visually-hidden">Time versus amount in inventory</figcaption>
+          <div class="chart-box tall" id="chart-inv" data-label="Line chart of time in days versus amount in inventory, with shortages below zero, review days and order receipts marked"></div>
+        </figure>
+        <div class="button-row no-print"><button type="button" id="btn-png">Download chart as PNG</button></div>
+        <details class="collapse">
+          <summary>Chart data as a table</summary>
+          <div class="table-scroll tall"><table class="sim" id="chart-table"></table></div>
+        </details>
+      </div>
+
+      <div class="panel secondary">
+        <details class="collapse">
+          <summary>How to read the table</summary>
+          <dl class="glossary">
+            <dt>Cycle, Day (within cycle), Overall day</dt><dd>The simulation runs in cycles of N days. The day within the cycle runs from 1 to N; the overall day counts all days.</dd>
+            <dt>Beginning Inventory</dt><dd>The units on hand at the start of the day: the previous ending inventory, plus any order received at the start of the day, minus the backordered units that are filled first from that order.</dd>
+            <dt>Random Digits for Demand, Demand</dt><dd>The two-digit random number of the day and the demand it gives in the demand table.</dd>
+            <dt>Ending Inventory</dt><dd>Beginning inventory minus demand, or 0 when the demand is larger than the beginning inventory.</dd>
+            <dt>Shortage Quantity</dt><dd>The cumulative unmet demand (backorders). It grows when demand cannot be met and is filled first when an order arrives. A day with a shortage quantity above 0 is a shortage day.</dd>
+            <dt>Order Quantity</dt><dd>On a review day (the last day of each cycle), Q = M − Ending Inventory + Shortage Quantity.</dd>
+            <dt>Random Digits for Lead Time</dt><dd>The single-digit random number that gives the lead time of the order placed on a review day.</dd>
+            <dt>Days Until Order Arrives</dt><dd>Set to the lead time L on the review day and reduced by 1 each day; 0 on the day before the order arrives; blank when no order is outstanding. The order is received at the start of day t + L + 1.</dd>
+          </dl>
+        </details>
+        <details class="collapse">
+          <summary>Discussion questions</summary>
+          <ul class="tight">
+            <li>How does increasing N affect the number of shortage days?</li>
+            <li>How does increasing M affect the average ending inventory and the shortage days?</li>
+            <li>Why do the results of two random runs differ, even with the same M and N?</li>
+            <li>How many replications are needed for a stable estimate of the average ending inventory?</li>
+            <li>What effect does changing N have on the various costs?</li>
+            <li>What happens when the lead time can be longer than the review period N?</li>
+          </ul>
+        </details>
+        <details class="collapse">
+          <summary>Responsible use of AI</summary>
+          <p>You may use AI tools to explain concepts or to debug your code. You must verify every result against the hand simulation (the simulation table on this page reproduces the lecture example exactly), and you must document your use of AI according to the course policy.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Experiment Lab -------------------------------------------------------->
+    <section id="panel-lab" role="tabpanel" aria-labelledby="tab-lab" hidden>
+      <div class="panel">
+        <h2>Experiment Lab: many runs for many (M, N) policies</h2>
+        <p class="muted">"For a large number of cycles, the computer is used." Each policy (M, N) is simulated many times (replications) with seeded random digits. The page reports the mean of each measure over the replications, its standard deviation and its 95% confidence interval. The initial inventory, the initial order and the distributions are taken from the Simulation table section.</p>
+        <div class="controls">
+          <fieldset>
+            <legend>M (maximum level)</legend>
+            <div class="control-group">
+              <div class="field"><label for="x-mfrom">From</label><input type="number" id="x-mfrom" min="1" step="1" value="8"></div>
+              <div class="field"><label for="x-mto">To</label><input type="number" id="x-mto" min="1" step="1" value="16"></div>
+              <div class="field"><label for="x-mstep">Step</label><input type="number" id="x-mstep" min="1" step="1" value="1"></div>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>N (review period)</legend>
+            <div class="control-group">
+              <div class="field"><label for="x-nfrom">From</label><input type="number" id="x-nfrom" min="1" step="1" value="2"></div>
+              <div class="field"><label for="x-nto">To</label><input type="number" id="x-nto" min="1" step="1" value="8"></div>
+              <div class="field"><label for="x-nstep">Step</label><input type="number" id="x-nstep" min="1" step="1" value="1"></div>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Run length</legend>
+            <div class="control-group">
+              <div class="field"><label for="x-htype">Measured in</label>
+                <select id="x-htype"><option value="days" selected>Days (same for every N)</option><option value="cycles">Cycles (N × cycles days)</option></select></div>
+              <div class="field"><label for="x-hval">Length</label><input type="number" id="x-hval" min="1" step="1" value="100"></div>
+            </div>
+          </fieldset>
+          <div class="field"><label for="x-reps">Replications</label><input type="number" id="x-reps" min="2" max="10000" step="1" value="100"></div>
+          <div class="field"><label for="x-seed">Seed</label><input type="text" class="seed" id="x-seed" inputmode="numeric" autocomplete="off" value="2025"></div>
+        </div>
+        <p><label class="check"><input type="checkbox" id="x-crn" checked> Use common random numbers</label></p>
+        <p class="note small">With <strong>common random numbers</strong>, replication 1 of every policy uses the same demand and lead-time random digits, replication 2 uses the same second set, and so on. Differences between the policies are then caused by the policies themselves, not by different random digits, so the comparison is fairer and less noisy. Without common random numbers, every policy receives its own independent random digits.</p>
+        <fieldset>
+          <legend><label class="check"><input type="checkbox" id="x-cost"> Cost extension</label> <span class="ext-label">Extension beyond the lecture example</span></legend>
+          <div class="controls">
+            <div class="field"><label for="x-h">Holding cost per unit per day</label><input type="number" id="x-h" min="0" step="0.01" value="1"></div>
+            <div class="field"><label for="x-k">Ordering cost per order</label><input type="number" id="x-k" min="0" step="0.01" value="20"></div>
+            <div class="field"><label for="x-s">Shortage cost per unit per day</label><input type="number" id="x-s" min="0" step="0.01" value="5"></div>
+          </div>
+          <p class="muted small">Total cost = holding cost × (sum of ending inventory) + ordering cost × (number of orders) + shortage cost × (sum of shortage quantity). The average daily cost divides the total by the number of days. This answers the lecture question "What effect does changing N have on the various costs?".</p>
+        </fieldset>
+        <div class="button-row">
+          <button type="button" class="primary" id="x-run">Run experiment</button>
+          <button type="button" id="x-cancel" disabled>Cancel</button>
+        </div>
+        <p class="error" id="x-error" role="alert"></p>
+        <div><progress id="x-progress" max="1" value="0" aria-label="Experiment progress"></progress> <span id="x-status" role="status" class="muted small"></span></div>
+      </div>
+
+      <div class="panel" id="x-results-panel" hidden>
+        <h2>Results</h2>
+        <div id="x-best"></div>
+        <div class="controls">
+          <div class="field"><label for="x-metric">Heat map of</label>
+            <select id="x-metric">
+              <option value="avgEnd">Mean average ending inventory</option>
+              <option value="shortageDays">Mean number of shortage days</option>
+              <option value="pctShortage">Mean percentage of shortage days</option>
+              <option value="cost">Mean average daily cost (extension)</option>
+            </select></div>
+        </div>
+        <p class="muted small" id="x-heat-caption"></p>
+        <div class="table-scroll"><table class="heat sim" id="x-heat"></table></div>
+        <h3>All policies</h3>
+        <div class="table-scroll tall"><table class="sim results" id="x-table"></table></div>
+        <div class="button-row no-print">
+          <button type="button" id="x-csv">Download results as CSV</button>
+          <button type="button" id="x-copy">Copy table</button>
+        </div>
+        <p class="status-line" id="x-copy-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><span id="site-credit"></span> Everything runs in this browser; no data are collected. <a href="./index.html">Chapter overview</a>.</div>
+  </footer>
+</body>
+</html>

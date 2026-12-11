@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verification Tests | Inventory Simulation</title>
+  <link rel="stylesheet" href="./css/styles.css?v=1">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the test results</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="./index.html">Inventory Simulation</a>
+      <nav aria-label="Main">
+        <a href="./inventory.html">(M, N) inventory system</a>
+        <a href="./newspaper.html">Newspaper seller</a>
+        <a href="./tests.html" aria-current="page">Tests</a>
+      </nav>
+      <div class="header-tools">
+        <button type="button" id="theme-toggle">Dark theme</button>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <h1>Verification tests</h1>
+    <p class="lead">These tests check the simulation engines against the lecture tables (every row of the (M, N) example and of the newspaper seller example), the random-digit assignments, the random-number generator and several edge cases. They run in this browser each time the page is opened. The same tests run in Node with <code>node --test</code>.</p>
+    <p id="summary" class="test-summary" role="status">Running the tests&hellip;</p>
+    <div id="results"></div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap"><span id="site-credit"></span></div>
+  </footer>
+  <script type="module">
+    import { initChrome, esc } from './js/ui/common.js?v=1';
+    import { runAllTests } from './tests/reference-tests.js?v=1';
+
+    initChrome();
+    const summary = document.getElementById('summary');
+    const out = document.getElementById('results');
+    // Let the page paint first: the tests take a moment.
+    setTimeout(() => {
+      try {
+        const t0 = performance.now();
+        const groups = runAllTests();
+        const ms = Math.round(performance.now() - t0);
+        let passed = 0, failed = 0, checks = 0, failedChecks = 0;
+        out.innerHTML = groups.map((g) => {
+          const bad = g.checks.filter((c) => !c.pass).length;
+          checks += g.checks.length;
+          failedChecks += bad;
+          bad ? failed++ : passed++;
+          const items = g.checks.map((c) => `<li><span class="badge ${c.pass ? 'badge-ok' : 'badge-bad'}">${c.pass ? 'Pass' : 'Fail'}</span> ${esc(c.name)}${c.pass || !c.detail ? '' : ` <span class="muted">(${esc(c.detail)})</span>`}</li>`).join('');
+          return `<section class="test-group"><h2><span class="badge ${bad ? 'badge-bad' : 'badge-ok'}">${bad ? 'Fail' : 'Pass'}</span> ${g.id}. ${esc(g.title)}</h2><ul>${items}</ul></section>`;
+        }).join('');
+        summary.textContent = `${passed} test groups passed, ${failed} failed (${checks - failedChecks} of ${checks} checks passed, ${ms} ms).`;
+        summary.classList.add(failed ? 'bad' : 'ok');
+        document.title = `${failed ? 'FAIL' : 'PASS'} | Verification Tests`;
+      } catch (err) {
+        summary.textContent = `The tests could not run: ${err.message}. Open this page through a web server (see README.md), not as a local file.`;
+        summary.classList.add('bad');
+      }
+    }, 30);
+  </script>
+</body>
+</html>
