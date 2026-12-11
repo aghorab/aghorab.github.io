@@ -1,0 +1,9 @@
+{
+  "name": "inventory-simulation",
+  "private": true,
+  "description": "Modeling and Simulation, Chapter 4: Inventory Simulation (static teaching website).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/engine.test.mjs"
+  }
+}
