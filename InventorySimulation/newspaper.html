@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Newspaper Seller | Inventory Simulation</title>
+  <meta name="description" content="Interactive simulation of the newspaper seller's problem of Chapter 4: lecture example, step-by-step mode, practice mode and policy experiment lab.">
+  <link rel="stylesheet" href="./css/styles.css?v=1">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js" integrity="sha384-zYPBGXwO4633CABX/5Spf6emCKUJCfoOkhOMYyxMsatqQZPnDblmmOewfjsIVWCM" crossorigin="anonymous" defer></script>
+  <script type="module" src="./js/ui/newspaper-ui.js?v=1"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the main content</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="./index.html">Inventory Simulation</a>
+      <nav aria-label="Main">
+        <a href="./inventory.html">(M, N) inventory system</a>
+        <a href="./newspaper.html" aria-current="page">Newspaper seller</a>
+        <a href="./tests.html">Tests</a>
+      </nav>
+      <div class="header-tools">
+        <button type="button" id="presentation-toggle" aria-pressed="false">Presentation mode</button>
+        <button type="button" id="theme-toggle">Dark theme</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <h1>Model B: the newspaper seller's problem</h1>
+    <p class="lead">A single-period inventory problem: every morning the seller decides how many newspapers to buy, and unsold papers lose most of their value at the end of the day. The type of newsday and the number of newspapers demanded are random.</p>
+
+    <details class="panel collapse secondary" open>
+      <summary>Problem statement</summary>
+      <ul class="tight">
+        <li>The seller buys newspapers for <strong id="ps-cost">33 cents</strong> each and sells them for <strong id="ps-price">50 cents</strong> each.</li>
+        <li>Newspapers not sold at the end of the day are sold as scrap for <strong id="ps-scrap">5 cents</strong> each.</li>
+        <li>Newspapers are purchased in <strong id="ps-bundle">bundles of 10</strong> (10, 20, ..., 60, ...).</li>
+        <li>There are three types of newsdays: <strong>good</strong> (probability 0.35), <strong>fair</strong> (0.45) and <strong>poor</strong> (0.20).</li>
+        <li>Objective: determine the optimal number of newspapers to purchase.</li>
+      </ul>
+      <p class="formula-box">Daily profit = Revenue from sales − Cost of newspapers − Lost profit from excess demand + Salvage from sale of scrap papers</p>
+      <ul class="tight small">
+        <li>Revenue = min(Demand, Purchased) × selling price.</li>
+        <li>Cost = Purchased × purchase price (for 70 papers: 70 × $0.33 = $23.10 per day).</li>
+        <li>Lost profit from excess demand = max(Demand − Purchased, 0) × (selling price − purchase price), that is, 17 cents for each unmet paper.</li>
+        <li>Salvage = max(Purchased − Demand, 0) × scrap price.</li>
+      </ul>
+    </details>
+
+    <details class="panel dist" id="dist-details">
+      <summary>Input distributions: probabilities, cumulative probabilities and random-digit assignments</summary>
+      <p class="muted small">Edit a probability and the cumulative probabilities and random-digit intervals are recalculated automatically. Each column must be non-negative and sum to 1.00. Two-digit random numbers run from 01 to 100, where 00 represents 100.</p>
+      <section id="dist-type" style="max-width: 640px"></section>
+      <section id="dist-demand" style="margin-top: 16px"></section>
+    </details>
+
+    <div class="tabs" role="tablist" aria-label="Page section" id="page-tabs">
+      <button type="button" role="tab" id="tab-sim" data-tab="sim" aria-controls="panel-sim" aria-selected="true">Simulation table</button>
+      <button type="button" role="tab" id="tab-lab" data-tab="lab" aria-controls="panel-lab" aria-selected="false" tabindex="-1">Policy Experiment Lab</button>
+    </div>
+
+    <section id="panel-sim" role="tabpanel" aria-labelledby="tab-sim">
+      <div class="panel">
+        <h2>Parameters</h2>
+        <div class="controls">
+          <fieldset>
+            <legend>Mode</legend>
+            <div class="radio-row">
+              <label><input type="radio" name="mode" value="textbook" checked> Textbook Example</label>
+              <label><input type="radio" name="mode" value="random"> Random (seeded)</label>
+              <label><input type="radio" name="mode" value="manual"> Manual Digits</label>
+            </div>
+          </fieldset>
+          <div class="control-group">
+            <button type="button" id="preset-lecture">Lecture example (20 days)</button>
+            <button type="button" id="preset-five">5 days</button>
+          </div>
+        </div>
+        <p class="note" id="mode-note"></p>
+        <div class="controls">
+          <div class="field"><label for="p-q">Newspapers purchased</label><input type="number" id="p-q" min="0" step="10" value="70"></div>
+          <div class="field"><label for="p-days">Number of days</label><input type="number" id="p-days" min="1" max="1000" step="1" value="20"></div>
+          <div class="field"><label for="p-cost">Purchase price (cents)</label><input type="number" id="p-cost" min="0" step="1" value="33"></div>
+          <div class="field"><label for="p-price">Selling price (cents)</label><input type="number" id="p-price" min="0" step="1" value="50"></div>
+          <div class="field"><label for="p-scrap">Scrap value (cents)</label><input type="number" id="p-scrap" min="0" step="1" value="5"></div>
+          <div class="field"><label for="p-bundle">Bundle size</label><input type="number" id="p-bundle" min="1" step="1" value="10"></div>
+          <div class="field" id="seed-field"><label for="p-seed">Seed</label><input type="text" class="seed" id="p-seed" inputmode="numeric" autocomplete="off"></div>
+        </div>
+        <div id="manual-box" class="controls" hidden>
+          <div class="field wide"><label for="m-type">Random digits for type of newsday (two digits each; 00 = 100), one per day</label><textarea id="m-type" rows="3" spellcheck="false"></textarea></div>
+          <div class="field wide"><label for="m-demand">Random digits for demand (two digits each; 00 = 100), one per day</label><textarea id="m-demand" rows="3" spellcheck="false"></textarea></div>
+        </div>
+        <div class="button-row">
+          <button type="button" class="primary" id="run">Run simulation</button>
+          <button type="button" id="new-seed">New seed and run</button>
+          <label class="check"><input type="checkbox" id="practice-toggle"> Practice Mode (fill in the table yourself)</label>
+        </div>
+        <p class="error" id="param-error" role="alert"></p>
+        <p class="status-line" id="run-status" role="status"></p>
+      </div>
+
+      <div class="panel" id="step-panel">
+        <h2>Step by step</h2>
+        <div class="controls">
+          <div class="control-group">
+            <button type="button" class="primary" id="btn-step">Step (one day)</button>
+            <button type="button" id="btn-play">Play</button>
+            <button type="button" id="btn-reset">Reset</button>
+            <button type="button" id="btn-end">Run to end</button>
+          </div>
+          <div class="speed">
+            <label for="speed">Speed: <output id="speed-out" for="speed">5</output></label>
+            <input type="range" id="speed" min="1" max="10" step="1" value="5">
+          </div>
+        </div>
+        <p class="explain" id="explain" aria-live="polite" aria-atomic="true"></p>
+      </div>
+
+      <div class="panel">
+        <h2>Simulation table</h2>
+        <p class="legend-line" id="origin-legend"></p>
+        <div id="practice-bar" hidden>
+          <p class="note">Practice Mode: fill in the Type of Newsday (Good, Fair or Poor), the Demand and the four money columns in dollars (for example 30.00), then select <strong>Check</strong>. Correct cells turn green; incorrect cells turn red and a hint is listed below the table.</p>
+        </div>
+        <div class="table-scroll tall"><table class="sim" id="sim-table"></table></div>
+        <p class="muted small" id="cost-line"></p>
+        <div class="button-row no-print">
+          <span id="practice-actions" hidden>
+            <button type="button" class="primary" id="btn-check">Check</button>
+            <button type="button" id="btn-clear">Clear my answers</button>
+            <button type="button" id="btn-reveal">Reveal answers</button>
+          </span>
+          <button type="button" id="btn-csv">Download table as CSV</button>
+          <button type="button" id="btn-copy">Copy table</button>
+        </div>
+        <p class="status-line" id="table-status" role="status"></p>
+        <div id="practice-feedback" aria-live="polite"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Results (complete run)</h2>
+        <div id="results"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Charts</h2>
+        <div class="grid-halves">
+          <figure>
+            <figcaption>Daily profit</figcaption>
+            <div class="chart-box" id="chart-daily" data-label="Bar chart of the daily profit of each day"></div>
+            <div class="button-row no-print"><button type="button" id="png-daily">Download chart as PNG</button></div>
+          </figure>
+          <figure>
+            <figcaption>Cumulative profit</figcaption>
+            <div class="chart-box" id="chart-cum" data-label="Line chart of the cumulative profit by day"></div>
+            <div class="button-row no-print"><button type="button" id="png-cum">Download chart as PNG</button></div>
+          </figure>
+        </div>
+        <details class="collapse">
+          <summary>Chart data as a table</summary>
+          <div class="table-scroll tall"><table class="sim" id="chart-table"></table></div>
+        </details>
+      </div>
+
+      <div class="panel secondary">
+        <details class="collapse">
+          <summary>How to read the table</summary>
+          <dl class="glossary">
+            <dt>Random Digits for Type of Newsday, Type of Newsday</dt><dd>The two-digit random number of the day and the type of newsday it gives (good, fair or poor).</dd>
+            <dt>Random Digits for Demand, Demand</dt><dd>The second two-digit random number of the day. It is looked up in the column of the random-digit assignment table that belongs to the type of newsday.</dd>
+            <dt>Revenue from Sales</dt><dd>min(Demand, Purchased) × selling price: the seller cannot sell more papers than were bought.</dd>
+            <dt>Lost Profit from Excess Demand</dt><dd>When demand is larger than the number purchased, every unmet paper loses the profit of one sale (selling price − purchase price).</dd>
+            <dt>Salvage from Sale of Scrap</dt><dd>When demand is smaller than the number purchased, the papers left are sold as scrap.</dd>
+            <dt>Daily Profit</dt><dd>Revenue − Cost of newspapers − Lost profit + Salvage. The cost of the newspapers is the same every day (Purchased × purchase price), so it is shown below the table.</dd>
+          </dl>
+        </details>
+        <details class="collapse">
+          <summary>Discussion questions</summary>
+          <ul class="tight">
+            <li>Why do the results of two random runs of 20 days differ?</li>
+            <li>How many replications are needed for a stable estimate of the average total profit?</li>
+            <li>How does the best number of newspapers change if the scrap value rises or the selling price falls?</li>
+            <li>Why is a confidence interval more informative than a single simulated total profit?</li>
+            <li>How close are the simulation estimates to the exact expected profit, and why are they not equal?</li>
+          </ul>
+        </details>
+        <details class="collapse">
+          <summary>Responsible use of AI</summary>
+          <p>You may use AI tools to explain concepts or to debug your code. You must verify every result against the hand simulation (the simulation table on this page reproduces the lecture example exactly), and you must document your use of AI according to the course policy.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="panel-lab" role="tabpanel" aria-labelledby="tab-lab" hidden>
+      <div class="panel">
+        <h2>Policy Experiment Lab</h2>
+        <p class="muted">This section implements the "To Do" list of the lecture: repeat the simulation many times, vary the number of purchased newspapers, and draw a graph of the number of purchased newspapers versus the average total profit. Prices, scrap value, bundle size and distributions are taken from the Simulation table section.</p>
+        <div class="controls">
+          <fieldset>
+            <legend>Newspapers purchased</legend>
+            <div class="control-group">
+              <div class="field"><label for="x-qfrom">From</label><input type="number" id="x-qfrom" min="0" step="10" value="40"></div>
+              <div class="field"><label for="x-qto">To</label><input type="number" id="x-qto" min="0" step="10" value="100"></div>
+              <div class="field"><label for="x-qstep">Step</label><input type="number" id="x-qstep" min="1" step="10" value="10"></div>
+            </div>
+          </fieldset>
+          <div class="field"><label for="x-days">Days per run</label><input type="number" id="x-days" min="1" max="10000" step="1" value="20"></div>
+          <div class="field"><label for="x-reps">Replications</label><input type="number" id="x-reps" min="2" max="100000" step="1" value="1000"></div>
+          <div class="field"><label for="x-seed">Seed</label><input type="text" class="seed" id="x-seed" inputmode="numeric" autocomplete="off" value="2025"></div>
+        </div>
+        <p><label class="check"><input type="checkbox" id="x-crn" checked> Use common random numbers</label>
+          <label class="check" style="margin-left: 16px"><input type="checkbox" id="x-exact" checked> Show the exact expected profit (analytical)</label> <span class="ext-label">Extension</span></p>
+        <p class="note small">With <strong>common random numbers</strong>, replication 1 of every purchase quantity uses the same newsday and demand random digits, replication 2 uses the same second set, and so on. All policies then face exactly the same days, so the differences between them come from the policy alone; the comparison is fairer and needs fewer replications. The <strong>exact expected profit</strong> is computed from the distributions without simulation (sum over every type of newsday and every demand of probability × profit), so the simulation estimates can be compared with the true value.</p>
+        <div class="button-row">
+          <button type="button" class="primary" id="x-run">Run experiment</button>
+          <button type="button" id="x-cancel" disabled>Cancel</button>
+        </div>
+        <p class="error" id="x-error" role="alert"></p>
+        <div><progress id="x-progress" max="1" value="0" aria-label="Experiment progress"></progress> <span id="x-status" role="status" class="muted small"></span></div>
+      </div>
+
+      <div class="panel" id="x-results-panel" hidden>
+        <h2>Results</h2>
+        <div id="x-best"></div>
+        <figure>
+          <figcaption>Number of purchased newspapers versus average total profit (with 95% confidence intervals)</figcaption>
+          <div class="chart-box tall" id="x-chart" data-label="Line chart of the number of purchased newspapers versus the average total profit, with 95 percent confidence-interval error bars"></div>
+        </figure>
+        <div class="button-row no-print"><button type="button" id="x-png">Download chart as PNG</button></div>
+        <h3>All policies</h3>
+        <div class="table-scroll"><table class="sim results" id="x-table"></table></div>
+        <div class="button-row no-print">
+          <button type="button" id="x-csv">Download results as CSV</button>
+          <button type="button" id="x-copy">Copy table</button>
+        </div>
+        <p class="status-line" id="x-copy-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><span id="site-credit"></span> Everything runs in this browser; no data are collected. <a href="./index.html">Chapter overview</a>.</div>
+  </footer>
+</body>
+</html>

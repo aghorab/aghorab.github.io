@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory Simulation | Modeling and Simulation, Chapter 4</title>
+  <meta name="description" content="Interactive teaching website for Chapter 4 (Inventory Simulation): the (M, N) periodic review inventory system and the newspaper seller's problem.">
+  <link rel="stylesheet" href="./css/styles.css?v=1">
+  <script type="module">
+    import { initChrome } from './js/ui/common.js?v=1';
+    initChrome();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the main content</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="./index.html" aria-current="page">Inventory Simulation</a>
+      <nav aria-label="Main">
+        <a href="./inventory.html">(M, N) inventory system</a>
+        <a href="./newspaper.html">Newspaper seller</a>
+        <a href="./tests.html">Tests</a>
+      </nav>
+      <div class="header-tools">
+        <button type="button" id="presentation-toggle" aria-pressed="false">Presentation mode</button>
+        <button type="button" id="theme-toggle">Dark theme</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <h1>Inventory Simulation</h1>
+    <p class="muted"><strong>Modeling and Simulation, Chapter 4</strong></p>
+    <p class="lead">An inventory system holds stock to meet demand. Holding too much stock ties up money and storage space; holding too little causes shortages. When demand and lead times are random, simulation with random digits and a simulation table shows how a policy performs, and many computer replications show which policy is better.</p>
+
+    <section class="panel" aria-labelledby="method-title">
+      <h2 id="method-title">The method used in this chapter</h2>
+      <ol class="tight">
+        <li>Each random input (demand, lead time, type of newsday) has a probability distribution.</li>
+        <li>The cumulative probabilities give a <strong>random-digit assignment</strong>: for example, cumulative probability 0.35 gives the upper limit 35. Two-digit random numbers run from 01 to 100, where 00 represents 100; single-digit random numbers run from 1 to 10, where 0 represents 10.</li>
+        <li>Each day of the simulation table reads random digits, converts them to values, and applies the rules of the system.</li>
+        <li>The totals of the table give the performance measures. "For a large number of cycles, the computer is used": the experiment labs repeat the simulation many times and report averages with 95% confidence intervals.</li>
+      </ol>
+    </section>
+
+    <div class="cards">
+      <article class="card">
+        <h2>Model A: the (M, N) inventory system</h2>
+        <p class="muted">Periodic review every N days with an order up to the level M, random daily demand and random lead time. Reproduce the 5-cycle lecture table step by step, extend it to the 10-cycle assignment, plot time versus amount in inventory, practise filling in the table, and compare many (M, N) policies.</p>
+        <a class="button primary" href="./inventory.html">Open the (M, N) inventory simulation</a>
+      </article>
+      <article class="card">
+        <h2>Model B: the newspaper seller's problem</h2>
+        <p class="muted">A single-period inventory problem with good, fair and poor newsdays. Reproduce the 20-day lecture table (total profit $174.90), practise the profit calculations, and find the best number of newspapers to purchase with many replications.</p>
+        <a class="button primary" href="./newspaper.html">Open the newspaper seller simulation</a>
+      </article>
+    </div>
+
+    <section class="panel" aria-labelledby="features-title">
+      <h2 id="features-title">What each simulation offers</h2>
+      <ul class="tight">
+        <li><strong>Textbook Example</strong>: the exact random digits of the lecture, so the table matches the slides.</li>
+        <li><strong>Random</strong>: seeded random digits; the same seed always reproduces the same run.</li>
+        <li><strong>Manual Digits</strong>: type or paste your own random digits, for example to check homework.</li>
+        <li><strong>Step by step</strong>: one day at a time, with a plain-language explanation of every calculation.</li>
+        <li><strong>Practice Mode</strong>: fill in the table yourself and check it cell by cell. Instructors can share a link that opens directly in Practice Mode, for example <code>inventory.html?practice=1</code>.</li>
+        <li><strong>Experiment Lab</strong>: many replications, common random numbers, 95% confidence intervals, charts, and CSV and PNG export.</li>
+      </ul>
+      <p>The <a href="./tests.html">verification tests</a> check the engines against the lecture tables each time the page is opened.</p>
+    </section>
+
+    <p><a href="../QueueSimulation/">Chapter 3: Queueing Simulation</a></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><span id="site-credit"></span> Everything runs in this browser; no data are collected.</div>
+  </footer>
+</body>
+</html>
